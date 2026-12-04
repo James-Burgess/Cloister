@@ -11,7 +11,7 @@ export type { ThemeChoice };
 
 export type IconKind = 'initials' | 'favicon';
 export type BackgroundMode = 'keepNotifying' | 'unloadWhenIdle' | 'pause';
-export type UserAgentPreset = 'default' | 'chrome' | 'firefox';
+export type UserAgentPreset = 'default' | 'chrome' | 'firefox' | 'safari';
 export type UnreadRule = 'titleParentheses' | 'none';
 
 export interface ServiceOptions {

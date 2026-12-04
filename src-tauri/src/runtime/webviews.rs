@@ -71,7 +71,7 @@ pub fn ensure_loaded<R: Runtime>(app: &AppHandle<R>, service: &ServiceConfig) ->
         });
     let mut builder = platform::join_shared_engine(builder);
     if let Some(agent) = user_agent::for_preset(service.options.user_agent) {
-        builder = builder.user_agent(agent);
+        builder = builder.user_agent(&agent);
     }
     // WKWebView ignores data folders; a named data store keeps each service's logins apart.
     #[cfg(target_os = "macos")]
