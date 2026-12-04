@@ -93,7 +93,14 @@ pub const RECIPES: &[Recipe] = &[
         hosts: &["mail.google.com", "accounts.google.com", "google.com", "gstatic.com"],
         unread: UnreadRule::TitleParentheses,
         veil_selectors: &["[role='main']", "[role='navigation']", "img"],
-        user_agent: UserAgentPreset::Default,
+        // Google's sign-in warns about the embedded browser when the UA omits
+        // the Safari tokens; a Safari UA suppresses that on macOS. Windows
+        // keeps the engine default (WebView2 identifies as Edge/Chromium).
+        user_agent: if cfg!(target_os = "macos") {
+            UserAgentPreset::Safari
+        } else {
+            UserAgentPreset::Default
+        },
     },
     Recipe {
         id: "outlook",
