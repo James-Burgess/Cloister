@@ -79,8 +79,8 @@
     background: var(--bg-chrome);
   }
 
-  .titlebar.mac {
-    padding-left: 80px;
+  .titlebar.mac .start {
+    padding-left: 64px;
   }
 
   .start,
