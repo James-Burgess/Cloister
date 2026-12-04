@@ -62,7 +62,7 @@ pub struct AppSettings {
     pub pause_check_minutes: u32,
     /// Reload hidden pages that grow beyond this many MB (0 = never).
     pub refresh_over_mb: u32,
-    /// Look for a new version on start and every few hours.
+    /// Check for a new version automatically on start and every few hours (off by default).
     pub check_for_updates: bool,
     /// Always hide Cloister's window from screen sharing and recording.
     pub hide_from_capture: bool,
@@ -90,7 +90,7 @@ impl Default for AppSettings {
             veil_after_minutes: 0,
             pause_check_minutes: 5,
             refresh_over_mb: 800,
-            check_for_updates: true,
+            check_for_updates: false,
             hide_from_capture: false,
             onboarded: false,
         }
@@ -152,6 +152,20 @@ mod tests {
         assert_eq!(json, r#"["system","quiet-room","daylight"]"#);
         let old: AppSettings = serde_json::from_str("{}").unwrap();
         assert_eq!(old.theme, Theme::QuietRoom);
+    }
+
+    #[test]
+    fn update_checks_are_off_by_default() {
+        assert!(!AppSettings::default().check_for_updates);
+    }
+
+    #[test]
+    fn missing_update_preference_loads_as_off() {
+        let settings: AppSettings = serde_json::from_str(r#"{"theme":"midnight"}"#).unwrap();
+        assert!(!settings.check_for_updates);
+
+        let settings: AppSettings = serde_json::from_str(r#"{"checkForUpdates":true}"#).unwrap();
+        assert!(settings.check_for_updates);
     }
 
     #[test]

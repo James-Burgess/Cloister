@@ -74,7 +74,7 @@
   </div>
   <Switch
     label="Check for updates automatically"
-    description="On start and every few hours. Nothing installs without your click."
+    description="Off by default. When on, checks on start and every few hours. Nothing installs without your click."
     checked={checkForUpdates}
     {onchange}
   />

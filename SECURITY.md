@@ -13,9 +13,13 @@
 
 ## Updates
 
-Cloister checks `latest.json` on this repository's latest GitHub release. Every update package is signed with a
-private key held only by the maintainer, and the app refuses packages whose signature does not match the public
-key built into it. Nothing installs without the user clicking "Install".
+Update checks are opt-in and off by default. When you turn on "Check for updates automatically", Cloister asks
+this repository's latest GitHub release for `latest.json` on start and every six hours. You can also click
+"Check for updates" at any time; a manual check always contacts GitHub, regardless of the setting. Automatic
+checks stop as soon as you turn the setting off.
+
+Every update package is signed with a private key held only by the maintainer, and the app refuses packages
+whose signature does not match the public key built into it. Nothing installs without the user clicking "Install".
 
 ## App lock
 
@@ -43,7 +47,10 @@ permission prompt and the choice is yours.
   site. Catalog entries that have never been opened show icons from DuckDuckGo's favicon service
   (`icons.duckduckgo.com`). The catalog requests every entry at once, so this does not reveal which services
   you use, and custom websites are never sent there.
-- **Nothing else.** No analytics, update checks or crash reports.
+- **Update checks (opt-in).** Off by default. If you enable automatic checks or click "Check for updates",
+  Cloister requests `latest.json` from this repository's latest GitHub release, which sees your IP address.
+  Nothing installs without your click.
+- **Nothing else.** No analytics or crash reports.
 
 ## How service pages are isolated
 

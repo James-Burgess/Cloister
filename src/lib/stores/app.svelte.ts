@@ -66,7 +66,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
     veilAfterMinutes: 0,
     pauseCheckMinutes: 5,
     refreshOverMb: 800,
-    checkForUpdates: true,
+    checkForUpdates: false,
     hideFromCapture: false,
     onboarded: true,
   },

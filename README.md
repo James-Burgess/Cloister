@@ -49,8 +49,8 @@ it, and can put idle services to sleep. Privacy is a first-class feature rather 
   show how much memory each service uses.
 - **Six themes.** Quiet Room, Midnight, Forest, Mono, Paper and Daylight, or follow your system's light/dark setting.
   Every theme is checked for readable contrast.
-- **Automatic updates.** Cloister checks for new versions and updates itself with one click. Updates are signed,
-  so only genuine releases install.
+- **Automatic updates (opt-in).** Update checks are off by default. Turn them on in Settings, or click
+  "Check for updates" at any time, to ask GitHub for the latest signed release. Nothing installs without your click.
 - **Notification history.** Click a toast to jump to its conversation, or open the bell for the last 50
   notifications, including ones held by focus. Kept in memory only.
 - **Invisible on screen share.** Press `Ctrl Shift S` before a call and Cloister turns blank for everyone
