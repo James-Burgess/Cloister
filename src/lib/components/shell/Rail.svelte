@@ -1,7 +1,7 @@
 <!--
   @component
   The sidebar: services (drag to reorder), the add button, and the
-  Focus / Veil / Settings actions.
+  Notifications / Focus / Veil / Settings actions.
   During a focus session an ember line fills the rail's edge from the bottom.
 -->
 <script lang="ts">
@@ -57,6 +57,16 @@
   </div>
 
   <div class="actions">
+    <button
+      type="button"
+      class="action bell"
+      aria-label={app.hasUnseenHistory ? 'Recent notifications, new items' : 'Recent notifications'}
+      title="Recent notifications"
+      onclick={() => app.openNotifications()}
+    >
+      <Icon name="bell" size={20} />
+      {#if app.hasUnseenHistory}<span class="dot" aria-hidden="true"></span>{/if}
+    </button>
     <button
       type="button"
       class="action"
@@ -168,6 +178,20 @@
     background: transparent;
     color: var(--text-muted);
     transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .action.bell {
+    position: relative;
+  }
+
+  .dot {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
   }
 
   .action:hover {
