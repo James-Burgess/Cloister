@@ -22,7 +22,7 @@ struct ServicesFile {
 
 /// Current `services.json` format version.
 fn current_version() -> u32 {
-    2
+    3
 }
 
 /// Version assumed when the field is missing (the first versioned format).
@@ -30,11 +30,25 @@ fn legacy_version() -> u32 {
     1
 }
 
+/// Gives a recipe's services Safari's user agent when they still use the
+/// engine default. An explicit Chrome/Firefox choice is left alone.
+#[cfg(target_os = "macos")]
+fn migrate_recipe(file: &mut ServicesFile, recipe: &str) {
+    for service in &mut file.services {
+        let is_recipe = service.recipe_id.as_deref() == Some(recipe);
+        if is_recipe && service.options.user_agent == UserAgentPreset::Default {
+            service.options.user_agent = UserAgentPreset::Safari;
+        }
+    }
+}
+
 /// Upgrades `services.json` in place. Returns whether anything changed.
 ///
-/// v2 gives WhatsApp a Safari user agent on macOS. WKWebView's default UA omits
-/// the `Version/` and `Safari/` tokens WhatsApp's edge looks for, so installs
-/// created before the recipe changed need the same fix as new ones.
+/// v2 gives WhatsApp a Safari user agent on macOS; v3 does the same for Teams.
+/// WKWebView's default UA omits the `Version/` and `Safari/` tokens both sites
+/// look for, so installs created before each recipe changed need the same fix
+/// as new ones. Steps run in order, so a v2 install does not re-migrate a
+/// WhatsApp service the user has since changed back to the engine default.
 fn migrate(file: &mut ServicesFile) -> bool {
     // A missing file deserialises via `Default` at version 0; nothing to upgrade.
     if file.version == 0 || file.version >= current_version() {
@@ -42,11 +56,11 @@ fn migrate(file: &mut ServicesFile) -> bool {
     }
     #[cfg(target_os = "macos")]
     {
-        for service in &mut file.services {
-            let is_whatsapp = service.recipe_id.as_deref() == Some("whatsapp");
-            if is_whatsapp && service.options.user_agent == UserAgentPreset::Default {
-                service.options.user_agent = UserAgentPreset::Safari;
-            }
+        if file.version < 2 {
+            migrate_recipe(file, "whatsapp");
+        }
+        if file.version < 3 {
+            migrate_recipe(file, "teams");
         }
     }
     file.version = current_version();
@@ -312,6 +326,55 @@ mod tests {
         #[cfg(not(target_os = "macos"))]
         assert_eq!(migrated, UserAgentPreset::Default);
         assert_eq!(explicit, UserAgentPreset::Chrome, "an explicit choice must survive");
+
+        let saved: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["version"], current_version());
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn v2_migration_upgrades_teams_without_touching_whatsapp() {
+        let path = std::env::temp_dir().join("cloister-registry-migrate-teams.json");
+        let _ = std::fs::remove_file(&path);
+        let json = r#"{
+            "version": 2,
+            "services": [
+                {
+                    "id": "teams-abcd",
+                    "name": "Teams",
+                    "url": "https://teams.microsoft.com/",
+                    "recipeId": "teams",
+                    "options": { "userAgent": "default" }
+                },
+                {
+                    "id": "teams-efgh",
+                    "name": "Teams Work",
+                    "url": "https://teams.microsoft.com/",
+                    "recipeId": "teams",
+                    "options": { "userAgent": "chrome" }
+                },
+                {
+                    "id": "whatsapp-abcd",
+                    "name": "WhatsApp",
+                    "url": "https://web.whatsapp.com/",
+                    "recipeId": "whatsapp",
+                    "options": { "userAgent": "default" }
+                }
+            ]
+        }"#;
+        std::fs::write(&path, json).unwrap();
+
+        let registry = ServiceRegistry::load(path.clone()).unwrap();
+        let teams = registry.all()[0].options.user_agent;
+        let teams_explicit = registry.all()[1].options.user_agent;
+        let whatsapp = registry.all()[2].options.user_agent;
+        #[cfg(target_os = "macos")]
+        assert_eq!(teams, UserAgentPreset::Safari);
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(teams, UserAgentPreset::Default);
+        assert_eq!(teams_explicit, UserAgentPreset::Chrome);
+        assert_eq!(whatsapp, UserAgentPreset::Default, "v2 data must not be re-migrated");
 
         let saved: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
