@@ -139,7 +139,13 @@ pub const RECIPES: &[Recipe] = &[
         hosts: &["teams.microsoft.com", "teams.live.com", "microsoftonline.com", "microsoft.com", "live.com"],
         unread: UnreadRule::TitleParentheses,
         veil_selectors: &[],
-        user_agent: UserAgentPreset::Default,
+        // Teams serves "Unsupported Browser" to WKWebView's default UA on
+        // macOS; a Safari UA gets the normal Microsoft sign-in page.
+        user_agent: if cfg!(target_os = "macos") {
+            UserAgentPreset::Safari
+        } else {
+            UserAgentPreset::Default
+        },
     },
     Recipe {
         id: "facebook",
