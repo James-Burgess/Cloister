@@ -6,21 +6,51 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::catalog;
-use super::model::{validate_url, IconKind, NewService, ServiceConfig, ServiceId};
+use super::model::{validate_url, IconKind, NewService, ServiceConfig, ServiceId, UserAgentPreset};
 use crate::error::{AppError, AppResult};
 use crate::persistence::{load_json, save_json};
 
 /// On-disk format of `services.json`. Versioned so the format can evolve.
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct ServicesFile {
-    #[serde(default = "current_version")]
+    /// Format version; a file without the field predates versioning.
+    #[serde(default = "legacy_version")]
     version: u32,
     #[serde(default)]
     services: Vec<ServiceConfig>,
 }
 
+/// Current `services.json` format version.
 fn current_version() -> u32 {
+    2
+}
+
+/// Version assumed when the field is missing (the first versioned format).
+fn legacy_version() -> u32 {
     1
+}
+
+/// Upgrades `services.json` in place. Returns whether anything changed.
+///
+/// v2 gives WhatsApp a Safari user agent on macOS. WKWebView's default UA omits
+/// the `Version/` and `Safari/` tokens WhatsApp's edge looks for, so installs
+/// created before the recipe changed need the same fix as new ones.
+fn migrate(file: &mut ServicesFile) -> bool {
+    // A missing file deserialises via `Default` at version 0; nothing to upgrade.
+    if file.version == 0 || file.version >= current_version() {
+        return false;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        for service in &mut file.services {
+            let is_whatsapp = service.recipe_id.as_deref() == Some("whatsapp");
+            if is_whatsapp && service.options.user_agent == UserAgentPreset::Default {
+                service.options.user_agent = UserAgentPreset::Safari;
+            }
+        }
+    }
+    file.version = current_version();
+    true
 }
 
 /// In-memory service list with persistence.
@@ -33,8 +63,13 @@ pub struct ServiceRegistry {
 impl ServiceRegistry {
     /// Loads the registry from `path`, starting empty if the file does not exist.
     pub fn load(path: PathBuf) -> AppResult<Self> {
-        let file: ServicesFile = load_json(&path)?;
-        Ok(Self { path, services: file.services })
+        let mut file: ServicesFile = load_json(&path)?;
+        let migrated = migrate(&mut file);
+        let registry = Self { path, services: file.services };
+        if migrated {
+            registry.save()?;
+        }
+        Ok(registry)
     }
 
     /// All services in sidebar order.
@@ -242,5 +277,45 @@ mod tests {
         let mut reg = temp_registry("noname");
         let added = reg.add(input("   ", "https://chat.example.com")).unwrap();
         assert_eq!(added.name, "chat.example.com");
+    }
+
+    #[test]
+    fn migration_gives_whatsapp_a_safari_agent_on_macos() {
+        let path = std::env::temp_dir().join("cloister-registry-migrate-whatsapp.json");
+        let _ = std::fs::remove_file(&path);
+        let json = r#"{
+            "version": 1,
+            "services": [
+                {
+                    "id": "whatsapp-abcd",
+                    "name": "WhatsApp",
+                    "url": "https://web.whatsapp.com/",
+                    "recipeId": "whatsapp",
+                    "options": { "userAgent": "default" }
+                },
+                {
+                    "id": "whatsapp-efgh",
+                    "name": "WhatsApp Work",
+                    "url": "https://web.whatsapp.com/",
+                    "recipeId": "whatsapp",
+                    "options": { "userAgent": "chrome" }
+                }
+            ]
+        }"#;
+        std::fs::write(&path, json).unwrap();
+
+        let registry = ServiceRegistry::load(path.clone()).unwrap();
+        let migrated = registry.all()[0].options.user_agent;
+        let explicit = registry.all()[1].options.user_agent;
+        #[cfg(target_os = "macos")]
+        assert_eq!(migrated, UserAgentPreset::Safari);
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(migrated, UserAgentPreset::Default);
+        assert_eq!(explicit, UserAgentPreset::Chrome, "an explicit choice must survive");
+
+        let saved: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["version"], current_version());
+        let _ = std::fs::remove_file(&path);
     }
 }
