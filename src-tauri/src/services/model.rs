@@ -47,6 +47,9 @@ pub enum UserAgentPreset {
     Chrome,
     /// A current desktop Firefox user agent.
     Firefox,
+    /// Safari's own user agent, built from the installed Safari (macOS only;
+    /// elsewhere this stays on the engine default).
+    Safari,
 }
 
 /// Per-service behaviour switches.

@@ -6,6 +6,7 @@
   import { app } from '$lib/stores/app.svelte';
   import Switch from '$lib/components/common/Switch.svelte';
   import type { BackgroundMode, ServiceOptions, UserAgentPreset } from '$lib/types';
+  import { IS_MAC } from '$lib/utils/shortcuts';
 
   let { options = $bindable() }: { options: ServiceOptions } = $props();
 </script>
@@ -75,9 +76,12 @@
       value={options.userAgent}
       onchange={(e) => (options.userAgent = e.currentTarget.value as UserAgentPreset)}
     >
-      <option value="default">Default (Edge)</option>
+      <option value="default">Default ({IS_MAC ? 'WebKit' : 'Edge'})</option>
       <option value="chrome">Chrome</option>
       <option value="firefox">Firefox</option>
+      {#if IS_MAC}
+        <option value="safari">Safari (macOS)</option>
+      {/if}
     </select>
   </div>
 </div>
