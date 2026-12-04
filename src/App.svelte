@@ -67,7 +67,7 @@
     }
   });
 
-  // Look for new versions on start and every few hours, unless turned off.
+  // Look for new versions on start and every few hours, but only when enabled.
   $effect(() => updates.setAutomatic(app.snapshot.settings.checkForUpdates));
 </script>
 

@@ -26,12 +26,13 @@ class UpdateStore {
 
   /** Starts or stops automatic checks. Safe to call repeatedly. */
   setAutomatic(enabled: boolean): void {
-    if (enabled && !this.#timer) {
+    if (enabled) {
+      if (this.#timer) return;
       this.#first = setTimeout(() => void this.check({ quiet: true }), FIRST_CHECK_DELAY_MS);
       this.#timer = setInterval(() => void this.check({ quiet: true }), CHECK_INTERVAL_MS);
-    } else if (!enabled && this.#timer) {
+    } else {
       if (this.#first) clearTimeout(this.#first);
-      clearInterval(this.#timer);
+      if (this.#timer) clearInterval(this.#timer);
       this.#first = null;
       this.#timer = null;
     }
