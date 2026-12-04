@@ -42,3 +42,9 @@
   --z-dialog: 100;
   --z-toast: 200;
 }
+
+/* macOS has no title bar: the traffic lights sit over the rail and service
+   pages start at the top. Windows and Linux keep a 40px custom title bar. */
+:root[data-os='mac'] {
+  --titlebar-height: 0px;
+}

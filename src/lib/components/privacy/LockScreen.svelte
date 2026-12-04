@@ -79,7 +79,7 @@
   .bar {
     display: flex;
     justify-content: flex-end;
-    height: var(--titlebar-height);
+    height: max(var(--titlebar-height), 40px);
   }
 
   .center {
@@ -89,7 +89,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-3);
-    padding-bottom: var(--titlebar-height);
+    padding-bottom: max(var(--titlebar-height), 40px);
     text-align: center;
   }
 
