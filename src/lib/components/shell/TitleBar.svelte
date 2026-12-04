@@ -12,12 +12,12 @@
   import Kbd from '$lib/components/common/Kbd.svelte';
   import Mark from '$lib/components/common/Mark.svelte';
   import { app } from '$lib/stores/app.svelte';
-  import { SHORTCUT_LABELS } from '$lib/utils/shortcuts';
+  import { IS_MAC, SHORTCUT_LABELS } from '$lib/utils/shortcuts';
 
   import WindowControls from './WindowControls.svelte';
 </script>
 
-<header class="titlebar" data-tauri-drag-region>
+<header class="titlebar" class:mac={IS_MAC} data-tauri-drag-region>
   <div class="start" data-tauri-drag-region>
     <Mark size={16} />
     <span class="brand" data-tauri-drag-region>cloister</span>
@@ -77,6 +77,10 @@
     padding-left: var(--space-4);
     border-bottom: 1px solid var(--line-subtle);
     background: var(--bg-chrome);
+  }
+
+  .titlebar.mac {
+    padding-left: 80px;
   }
 
   .start,
