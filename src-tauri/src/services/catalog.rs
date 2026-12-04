@@ -56,7 +56,14 @@ pub const RECIPES: &[Recipe] = &[
         unread: UnreadRule::TitleParentheses,
         // Chat list and messages are revealed row by row; the open chat's header as a whole.
         veil_selectors: &["#pane-side", "#main header", "#main", "[data-icon='default-user']"],
-        user_agent: UserAgentPreset::Default,
+        // WhatsApp's edge serves an "update Safari" page to WKWebView's UA,
+        // which omits the Version/ and Safari/ tokens. A Safari UA fixes that
+        // on macOS; Windows' WebView2 already identifies as Edge/Chromium.
+        user_agent: if cfg!(target_os = "macos") {
+            UserAgentPreset::Safari
+        } else {
+            UserAgentPreset::Default
+        },
     },
     Recipe {
         id: "messenger",
