@@ -129,7 +129,14 @@ pub const RECIPES: &[Recipe] = &[
         hosts: &["slack.com", "slack-edge.com"],
         unread: UnreadRule::None,
         veil_selectors: &[],
-        user_agent: UserAgentPreset::Default,
+        // Slack blocks WKWebView's default UA and requires Safari 26+; the
+        // live Safari version satisfies it on macOS. Windows keeps the engine
+        // default (WebView2 identifies as Edge/Chromium).
+        user_agent: if cfg!(target_os = "macos") {
+            UserAgentPreset::Safari
+        } else {
+            UserAgentPreset::Default
+        },
     },
     Recipe {
         id: "teams",
