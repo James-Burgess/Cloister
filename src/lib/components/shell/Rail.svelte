@@ -1,14 +1,15 @@
 <!--
   @component
-  The sidebar: services (drag to reorder), the add button, and the
-  Focus / Veil / Settings actions.
+  The sidebar: services (drag to reorder), the add button, and the rail action
+  stack (downloads, notifications, focus, veil, presenting, lock, settings).
   During a focus session an ember line fills the rail's edge from the bottom.
 -->
 <script lang="ts">
   import { reorderable } from '$lib/actions/reorderable';
   import Icon from '$lib/components/common/Icon.svelte';
   import { app } from '$lib/stores/app.svelte';
-  import { SHORTCUT_LABELS } from '$lib/utils/shortcuts';
+  import { updates } from '$lib/stores/updates.svelte';
+  import { IS_MAC, SHORTCUT_LABELS } from '$lib/utils/shortcuts';
 
   import RailTile from './RailTile.svelte';
 
@@ -25,10 +26,23 @@
   const veilLabel = $derived(
     `${app.snapshot.veil ? 'Turn off Veil' : 'Turn on Veil'} (${SHORTCUT_LABELS.veil})`,
   );
+  const updateAvailable = $derived(IS_MAC && updates.status.kind === 'available');
+  const settingsLabel = $derived(
+    `Settings (${SHORTCUT_LABELS.settings})${updateAvailable ? ', update available' : ''}`,
+  );
+  const presenting = $derived(app.snapshot.presenting !== null);
+  const presentingHeld = $derived(app.snapshot.presenting?.held ?? 0);
+  const presentingLabel = $derived(
+    `${presenting ? 'Stop presenting' : 'Presenting: hide from screen share'} (${SHORTCUT_LABELS.present})`,
+  );
 </script>
 
-<nav class="rail" aria-label="Services">
+<nav class="rail" aria-label="Services and actions">
   <span class="focus-line" style:transform="scaleY({focusProgress})" aria-hidden="true"></span>
+
+  {#if IS_MAC}
+    <div class="rail-top" data-tauri-drag-region aria-hidden="true"></div>
+  {/if}
 
   <div class="services">
     <div class="tiles" use:reorderable={{ onreorder: (id, toIndex) => app.moveService(id, toIndex) }}>
@@ -57,6 +71,28 @@
   </div>
 
   <div class="actions">
+    {#if IS_MAC && app.snapshot.downloads.length > 0}
+      <button
+        type="button"
+        class="action"
+        aria-label={app.hasUnseenDownloads ? 'Downloads, new items' : 'Downloads'}
+        title="Downloads"
+        onclick={() => app.openDownloads()}
+      >
+        <Icon name="download" size={20} />
+        {#if app.hasUnseenDownloads}<span class="dot" aria-hidden="true"></span>{/if}
+      </button>
+    {/if}
+    <button
+      type="button"
+      class="action"
+      aria-label={app.hasUnseenHistory ? 'Recent notifications, new items' : 'Recent notifications'}
+      title="Recent notifications"
+      onclick={() => app.openNotifications()}
+    >
+      <Icon name="bell" size={20} />
+      {#if app.hasUnseenHistory}<span class="dot" aria-hidden="true"></span>{/if}
+    </button>
     <button
       type="button"
       class="action"
@@ -79,14 +115,40 @@
     >
       <Icon name={app.snapshot.veil ? 'eye-off' : 'eye'} size={20} />
     </button>
+    {#if IS_MAC}
+      <button
+        type="button"
+        class="action"
+        class:is-on={presenting}
+        aria-pressed={presenting}
+        aria-label={presentingLabel}
+        title={presentingLabel}
+        onclick={() => app.togglePresenting()}
+      >
+        <Icon name="screen" size={20} />
+        {#if presentingHeld > 0}<span class="held mono">{presentingHeld}</span>{/if}
+      </button>
+    {/if}
+    {#if IS_MAC && app.snapshot.hasPin}
+      <button
+        type="button"
+        class="action"
+        aria-label="Lock Cloister"
+        title="Lock ({SHORTCUT_LABELS.lock})"
+        onclick={() => app.lock()}
+      >
+        <Icon name="lock" size={20} />
+      </button>
+    {/if}
     <button
       type="button"
       class="action"
-      aria-label="Settings ({SHORTCUT_LABELS.settings})"
-      title="Settings ({SHORTCUT_LABELS.settings})"
+      aria-label={settingsLabel}
+      title={settingsLabel}
       onclick={() => app.openDialog('settings')}
     >
       <Icon name="sliders" size={20} />
+      {#if updateAvailable}<span class="dot" aria-hidden="true"></span>{/if}
     </button>
   </div>
 </nav>
@@ -111,6 +173,11 @@
     background: var(--accent);
     transform-origin: bottom;
     transition: transform 1s linear;
+  }
+
+  .rail-top {
+    flex: none;
+    height: 40px;
   }
 
   .services {
@@ -158,6 +225,7 @@
   }
 
   .action {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -168,6 +236,31 @@
     background: transparent;
     color: var(--text-muted);
     transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .dot {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .held {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 9px;
+    line-height: 14px;
+    text-align: center;
   }
 
   .action:hover {

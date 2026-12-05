@@ -1,7 +1,8 @@
 <!--
   @component
-  Root layout: title bar on top, the service rail on the left, and the content
-  area where the active service page is drawn by the backend.
+  Root layout: the service rail on the left and the content area where the
+  active service page is drawn by the backend. Windows and Linux add a title
+  bar on top; macOS uses native traffic lights and no bar.
 -->
 <script lang="ts">
   import { updates } from '$lib/stores/updates.svelte';
@@ -26,7 +27,7 @@
   import VeilBanner from '$lib/components/shell/VeilBanner.svelte';
   import { app } from '$lib/stores/app.svelte';
   import { applyTheme, resolveTheme, systemPrefersDark, watchSystemScheme } from '$lib/theme';
-  import { shortcutFor } from '$lib/utils/shortcuts';
+  import { IS_MAC, shortcutFor } from '$lib/utils/shortcuts';
 
   onMount(() => {
     app.init().catch((error) => console.error('Cloister failed to start', error));
@@ -74,7 +75,9 @@
 <svelte:window onkeydown={onKeydown} oncontextmenu={onContextMenu} />
 
 <div class="shell">
-  <TitleBar />
+  {#if !IS_MAC}
+    <TitleBar />
+  {/if}
   <div class="body">
     <Rail />
     <div class="main">
